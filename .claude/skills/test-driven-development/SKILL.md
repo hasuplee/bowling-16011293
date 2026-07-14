@@ -28,6 +28,58 @@ description: 모든 기능 구현이나 버그 수정 시, 구현 코드를 작�
 
 "이번 한 번만 TDD를 건너뛸까?"라고 생각하고 있는가? 멈춰라. 그건 합리화다.
 
+## 이 저장소의 워크플로우: Human-in-the-loop RED → GREEN → REVIEW
+
+이 저장소에서 새 기능/버그 수정을 진행할 때는 아래 3단계를 순서대로 따른다. 각 단계는 독립된 작업 단위이며, **커밋은 정해진 두 시점에서만, 그리고 매번 사람 파트너의 명시적 확인을 받은 뒤에만** 실행한다. 확인 없이 임의로 `git commit`을 실행하지 않는다.
+
+### 1) RED — 목표 설정 + Plan.md
+
+- 이번에 구현할 목표(goal)를 정확하고 좁게 정의한다 (모호하면 사람 파트너에게 먼저 질문한다).
+- `Plan.md`를 작성한다. 최소한 다음을 포함한다:
+  - 목표(goal): 이번 사이클에서 만족시킬 요구사항
+  - 범위(scope): 포함하는 것과 명시적으로 포함하지 않는 것
+  - 테스트 계획: 작성할 실패 테스트 목록(함수명 포함, 한글 네이밍 규칙 준수)
+- Plan.md를 사람 파트너에게 제시하고 **검토/승인을 받는다.** 승인 전에는 다음 단계로 넘어가지 않는다.
+- 승인받은 계획대로 실패하는 테스트를 작성하고, 표준 RED 검증(아래 "RED 검증" 절)을 수행해 제대로 실패하는지 확인한다.
+- **커밋 시점 1**: RED 단계가 끝나면 `Plan.md`를 커밋 대상으로 스테이징한다. **커밋을 실행하기 전 반드시 사람 파트너에게 커밋 여부를 확인받는다.** 승인받으면 `Plan.md`만(또는 Plan.md와 이번에 작성한 실패 테스트를 함께, 사람 파트너가 정한 범위대로) 커밋한다.
+
+### 2) GREEN — Plan.md의 goal을 만족하는 구현
+
+- RED에서 승인된 Plan.md의 goal만 달성하는 최소한의 프로덕션 코드를 작성한다. Plan에 없는 기능을 미리 만들지 않는다.
+- 테스트를 실제로 실행하여 통과하는지 확인한다(아래 "GREEN 검증" 절). 통과할 때까지 코드를 고친다(테스트를 고치지 않는다).
+- 이 단계에서는 커밋하지 않는다. GREEN의 결과물은 REVIEW 단계에서 함께 검토된 뒤에 커밋된다.
+
+### 3) REVIEW — 코드 리뷰 및 정리
+
+- GREEN에서 작성된 코드를 리뷰한다. 특히 다음을 확인한다:
+  - Plan.md의 범위를 벗어난 구현(스코프 크리프)이 있는가 — 있다면 제거하거나, 왜 필요한지 사람 파트너에게 설명하고 Plan.md 범위 자체를 갱신할지 확인받는다.
+  - 리팩토링이 필요한 부분이 있는가 — 필요하다고 판단되면 **바로 리팩토링을 실행하지 말고, 어떤 리팩토링이 필요한지 사람 파트너에게 제안하고 진행 여부를 확인받은 뒤에 수행한다.**
+- 리팩토링 후에도 테스트가 그린 상태인지 재확인한다.
+- **커밋 시점 2**: REVIEW가 끝나면 GREEN 단계에서 만들어진(그리고 REVIEW에서 정리된) 코드를 커밋 대상으로 스테이징한다. **커밋을 실행하기 전 반드시 사람 파트너에게 커밋 여부를 확인받는다.** 승인받은 뒤에만 커밋한다.
+
+이 워크플로우 밖에서, 즉 RED 종료 시점과 REVIEW 종료 시점이 아닌 다른 시점에 커밋을 제안하거나 실행하지 않는다.
+
+커밋 메시지 형식(사이클 번호, RED/REVIEW 각각의 제목·본문 템플릿)은 `COMMIT_CONVENTION.md`를 따른다. 이 형식을 지키면 커밋 로그만으로 각 TDD 사이클의 목표 → 계획 → 구현 → 리뷰 흐름을 재구성할 수 있다.
+
+## 테스트 함수 네이밍 규칙 (필수)
+
+이 저장소의 모든 테스트 함수는 반드시 `def test_한글...` 형식으로 작성한다 — `test_` 뒤에 영문 대신 한글로 검증 대상 동작을 설명한다. 파이썬은 유니코드 식별자를 지원하므로 pytest가 정상적으로 수집한다.
+
+```python
+# 좋음
+def test_거터_게임의_점수는_0이다():
+    ...
+
+def test_스페어_프레임의_보너스는_다음_투구_1회이다():
+    ...
+```
+
+```python
+# 나쁨 — 영문 네이밍
+def test_gutter_game_scores_zero():
+    ...
+```
+
 ## 철의 법칙 (The Iron Law)
 
 ```
@@ -75,7 +127,7 @@ digraph tdd_cycle {
 
 <Good>
 ```python
-def test_retries_failed_operations_3_times():
+def test_실패한_작업을_3번까지_재시도한다():
     attempts = 0
 
     def operation():
@@ -90,7 +142,7 @@ def test_retries_failed_operations_3_times():
     assert result == "success"
     assert attempts == 3
 ```
-명확한 이름, 실제 동작 검증, 한 가지만 검증
+`test_한글...` 형식의 명확한 이름, 실제 동작 검증, 한 가지만 검증
 </Good>
 
 <Bad>
@@ -100,7 +152,7 @@ def test_retry_works(mocker):
     retry_operation(mock)
     assert mock.call_count == 3
 ```
-모호한 이름, 실제 코드가 아닌 mock을 검증
+영문 이름(네이밍 규칙 위반) + 모호한 이름, 실제 코드가 아닌 mock을 검증
 </Bad>
 
 **요건:**
@@ -193,8 +245,8 @@ pytest path/to/test_file.py
 
 | 품질 | 좋음 | 나쁨 |
 |------|------|------|
-| **최소성** | 한 가지만 검증. 이름에 "and"가 들어가는가? 분리하라. | `test_validates_email_and_domain_and_whitespace` |
-| **명확성** | 이름이 동작을 설명한다 | `test_test1` |
+| **최소성** | 한 가지만 검증. 이름에 "그리고/and"가 들어가는가? 분리하라. | `test_이메일과_도메인과_공백을_모두_검증한다` |
+| **명확성** | `test_한글...` 형식으로 이름이 동작을 설명한다 | `test_test1`, `test_case1` |
 | **의도 표현** | 원하는 API를 보여준다 | 코드가 무엇을 해야 하는지 가린다 |
 
 ## 왜 순서가 중요한가
@@ -287,7 +339,7 @@ TDD가 바로 실용적이다:
 
 **RED**
 ```python
-def test_rejects_empty_email():
+def test_빈_이메일은_거부된다():
     result = submit_form({"email": ""})
     assert result["error"] == "Email required"
 ```
@@ -328,6 +380,10 @@ PASSED
 - [ ] 출력이 깨끗하다 (에러, 경고 없음)
 - [ ] 테스트가 실제 코드를 사용한다 (mock은 불가피할 때만)
 - [ ] 엣지 케이스와 에러 케이스가 커버되어 있다
+- [ ] 모든 테스트 함수가 `test_한글...` 형식으로 이름 붙었다
+- [ ] Plan.md가 사람 파트너의 승인을 받았다 (RED 종료 커밋 전)
+- [ ] Green 코드가 Plan.md 범위를 벗어나지 않았는지 REVIEW에서 확인했다
+- [ ] 두 커밋 시점(RED 종료, REVIEW 종료) 모두 커밋 전 사람 파트너의 확인을 받았다
 
 체크박스를 모두 채울 수 없다면? TDD를 건너뛴 것이다. 처음부터 다시 시작하라.
 
@@ -365,7 +421,7 @@ def temp_db():
     yield db
     db.close()
 
-def test_user_creation(temp_db):
+def test_사용자_생성_시_아이디가_부여된다(temp_db):
     user = create_user(temp_db, name="Alice")
     assert user.id is not None
 ```
@@ -377,7 +433,7 @@ def test_user_creation(temp_db):
 ```python
 # 좋음: 같은 동작 규칙, 여러 입력
 @pytest.mark.parametrize("email", ["", "   ", "\t\n"])
-def test_rejects_blank_email(email):
+def test_공백뿐인_이메일은_거부된다(email):
     result = submit_form({"email": email})
     assert result["error"] == "Email required"
 ```
