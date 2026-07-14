@@ -1,3 +1,5 @@
+import pytest
+
 from game import Game
 
 
@@ -65,3 +67,31 @@ def test_10번_프레임_스트라이크는_보너스_2회를_받는다():
     game.roll(4)  # 보너스 2회
 
     assert game.score() == 17
+
+
+@pytest.mark.parametrize(
+    "rolls, expected",
+    [
+        (
+            # David: 8/ 9- 9/ X 71 X 63 X 63 X8-
+            [8, 2, 9, 0, 9, 1, 10, 7, 1, 10, 6, 3, 10, 6, 3, 10, 8, 0],
+            148,
+        ),
+        (
+            # Smith: X 9/ 7- 9/ X X 8/ X 9/ 9/(7)
+            [10, 9, 1, 7, 0, 9, 1, 10, 10, 8, 2, 10, 9, 1, 9, 1, 7],
+            188,
+        ),
+        (
+            # Green: 4- 5- 8- X 18 1- 6/ 8- 9- 71
+            [4, 0, 5, 0, 8, 0, 10, 1, 8, 1, 0, 6, 4, 8, 0, 9, 0, 7, 1],
+            89,
+        ),
+    ],
+)
+def test_실제_스코어시트의_최종_점수와_일치한다(rolls, expected):
+    game = Game()
+    for pins in rolls:
+        game.roll(pins)
+
+    assert game.score() == expected
